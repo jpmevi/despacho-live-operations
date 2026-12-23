@@ -42,7 +42,7 @@ export async function buildXlsx(s: Snapshot, now: number, t: Dict): Promise<Blob
   const time = (v: number | null) => (v === null ? null : { value: stamp(v), type: Date, format: "yyyy-mm-dd hh:mm" });
   const number = (v: number | null, format?: string) => (v === null ? null : { value: v, type: Number, ...(format && { format }) });
   const orders = [
-    [t.order, t.to, t.from, "Zona", t.courier, "Estado", "Creado", t.promised, t.arrived, t.min, `${t.late} (${t.min})`, "Productos", "Total (GTQ)"].map(head),
+    [t.order, t.report.client, t.report.shop, t.report.zone, t.courier, t.report.status, t.report.created, t.promised, t.arrived, t.report.minutes, t.report.late, t.report.items, "Total (GTQ)"].map(head),
     ...reportRows(s, t).map((r) => [text(r.code), text(r.client), text(r.shop), text(r.zone), text(r.courier), text(r.status), time(r.created), time(r.promised), time(r.done), number(r.minutes, "0.0"), number(r.late, "0.0"), number(r.items), number(r.total, "#,##0.00")]),
   ];
   const zones = byZone(s.orders.filter((o) => matches(o, s.filter)), s.info!.zones);
@@ -50,10 +50,10 @@ export async function buildXlsx(s: Snapshot, now: number, t: Dict): Promise<Blob
     [head("Despacho"), head("")],
     [text(t.simulated), null],
     [text(t.day.export), time(now)],
-    [text(`${t.deliveries} ${t.delivered}`), number(f.delivered)],
-    [text(`${t.deliveries} ${t.onTime}`), number(f.onTime)],
+    [text(t.report.delivered), number(f.delivered)],
+    [text(t.report.onTime), number(f.onTime)],
     [text(t.lateDone), number(f.late)],
-    [text("%"), number(f.delivered ? f.onTime / f.delivered : 0, "0.0%")],
+    [text(t.report.rate), number(f.delivered ? f.onTime / f.delivered : 0, "0.0%")],
     [text(`${t.average} (${t.min})`), number(Math.round(f.averageMs / 6_000) / 10, "0.0")],
     [text(`${t.sales} (GTQ)`), number(f.sales / 100, "#,##0.00")],
     [head(t.day.byZone), head("")],
@@ -88,7 +88,7 @@ export async function buildPdf(s: Snapshot, now: number, t: Dict, lang: Lang): P
 
   const f = figures(s.orders.filter((o) => matches(o, s.filter)));
   const cells: [string, string][] = [
-    [`${t.deliveries} ${t.onTime}`, `${f.onTime} ${t.of} ${f.delivered}`], [t.lateDone, String(f.late)],
+    [t.report.onTime, `${f.onTime} ${t.of} ${f.delivered}`], [t.lateDone, String(f.late)],
     [t.average, `${Math.round(f.averageMs / MINUTE)} ${t.min}`], [t.sales, money(f.sales, lang)],
   ];
   cells.forEach(([k, v], i) => { put(k, M + i * 128, H - 132, 9, font, grey); put(v, M + i * 128, H - 152, 16, bold); });
@@ -104,7 +104,7 @@ export async function buildPdf(s: Snapshot, now: number, t: Dict, lang: Lang): P
     put(String(z.n), M + 126 + (z.n / most) * 320, y, 9, bold);
   }
   y -= 34;
-  const cols: [string, number][] = [[t.order, 0], [t.from, 48], ["Zona", 182], [t.courier, 252], [t.promised, 350], [t.arrived, 410], [`+${t.min}`, 460], ["Total", 488]];
+  const cols: [string, number][] = [[t.order, 0], [t.from, 48], [t.report.zone, 182], [t.courier, 252], [t.promised, 350], [t.arrived, 410], [`+${t.min}`, 460], ["Total", 488]];
   const header = () => { cols.forEach(([c, x]) => put(c, M + x, y, 8, bold, grey)); y -= 5; page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.7, color: grey }); y -= 12; };
   header();
   for (const r of reportRows(s, t)) {
