@@ -3,10 +3,10 @@ import { currentEdge, Engine, load, MAX_LOAD, type CityState } from "@/core/engi
 import type { Action, CityEvent } from "@/core/events.ts";
 import { loadGraph } from "@/core/graph.ts";
 import { DAY_CLOSE, DAY_START, ENTRY_TIME, MINUTE } from "@/core/time.ts";
-import { buildMap } from "../../scripts/build-map.ts";
+import { buildMap, SERVICE_AREA } from "../../scripts/build-map.ts";
 import { gridCity } from "../fixtures/grid.ts";
 
-const g = loadGraph(buildMap(gridCity(), [-90.535, 14.58, -90.488, 14.648]).graph);
+const g = loadGraph(buildMap(gridCity(), SERVICE_AREA).graph);
 const event = (seq: number, at: number, a: Action): CityEvent => ({ ...a, seq, at, wall: 0 });
 const at = (seed: number, t: number, events: CityEvent[] = []) => {
   const e = new Engine(g, seed);

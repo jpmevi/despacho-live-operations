@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { edgeFrom, edgeTo, Heap, loadGraph, segmentMs, type Conditions } from "@/core/graph.ts";
 import { pick } from "@/core/random.ts";
 import { Router } from "@/core/route.ts";
-import { buildMap } from "../../scripts/build-map.ts";
+import { buildMap, SERVICE_AREA } from "../../scripts/build-map.ts";
 import { gridCity } from "../fixtures/grid.ts";
 
-const { graph: file } = buildMap(gridCity(), [-90.535, 14.58, -90.488, 14.648]);
+const { graph: file } = buildMap(gridCity(), SERVICE_AREA);
 const g = loadGraph(file);
 const open: Conditions = { rain: false, rush: false, closed: new Set() };
 
