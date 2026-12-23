@@ -61,6 +61,9 @@ function buildScene(s: Snapshot, target: number | null, note: Pick<Scene, "flags
   return { riders, pins, closures: s.closures, selected: courier, target, ...note };
 }
 
+const NARROW = "(max-width: 899px)";
+const onNarrow = (fn: () => void) => { const m = matchMedia(NARROW); m.addEventListener("change", fn); return () => m.removeEventListener("change", fn); };
+
 interface Drag { order: number; target: number | null; candidates: Candidate[] | null }
 
 export function Panel({ lang }: { lang: Lang }) {
@@ -77,10 +80,13 @@ export function Panel({ lang }: { lang: Lang }) {
   const [stage, setStage] = useState<Stage | null>(null);
   const [map, setMap] = useState<"still" | "loading" | "ready" | "failed">("still");
   const [snap, setSnap] = useState<Snap>("peek");
+  const [held, setHeld] = useState(false);
+  const narrow = useSyncExternalStore(onNarrow, () => matchMedia(NARROW).matches, () => false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragging = useRef<Drag | null>(null);
 
-  useEffect(() => { city.start(); return () => city.stop(); }, [city]);
+  // After the first paint, in a task of its own.
+  useEffect(() => { const id = setTimeout(() => city.start(), 0); return () => { clearTimeout(id); city.stop(); }; }, [city]);
 
   useEffect(() => {
     const st = new Stage(box.current!, canvas.current!, () => city.now());
@@ -92,14 +98,15 @@ export function Panel({ lang }: { lang: Lang }) {
     st.onFree = () => city.set({ following: false });
     st.onMap = setMap;
     setStage(st);
-    // The still image and the riders are already on screen: the heavy map can wait for a quiet moment.
+    // The still image and the riders are already on screen, so the heavy map can wait:
+    // for a quiet moment on a computer, for the first touch on a phone.
     const go = () => { cancel(); setMap((m) => (m === "still" ? "loading" : m)); void st.load(host.current!); };
     const early = ["pointerdown", "wheel", "keydown", "touchstart"] as const;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const settle = () => { timer = setTimeout(() => ("requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 2_000 }) : go()), 1_200); };
     const cancel = () => { clearTimeout(timer); removeEventListener("load", settle); early.forEach((e) => removeEventListener(e, go)); };
     early.forEach((e) => addEventListener(e, go, { once: true, passive: true }));
-    if (document.readyState === "complete") settle(); else addEventListener("load", settle, { once: true });
+    if (matchMedia(NARROW).matches) { /* first touch */ } else if (document.readyState === "complete") settle(); else addEventListener("load", settle, { once: true });
     return () => { cancel(); st.destroy(); };
   }, [city]);
 
@@ -125,7 +132,7 @@ export function Panel({ lang }: { lang: Lang }) {
   }, [city, s.phase]);
 
   const onMove = useCallback((visible: number) => stage?.setBottom(Math.max(0, visible - 200)), [stage]);
-  useSheet(sheet, handle, snap, setSnap, onMove);
+  useSheet(sheet, handle, snap, setSnap, onMove, setHeld);
 
   // Drag an order onto a courier, on the map or in the list.
   const startDrag = useCallback((order: number, e: React.PointerEvent) => {
@@ -140,7 +147,7 @@ export function Panel({ lang }: { lang: Lang }) {
       if (!live) {
         if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 5) return;
         live = true;
-        if (matchMedia("(max-width: 899px)").matches) setSnap("peek");
+        if (matchMedia(NARROW).matches) setSnap("peek");
         update({ order, target: null, candidates: null });
         void city.preview(order).then((candidates) => { if (dragging.current?.order === order) update({ ...dragging.current, candidates }); });
       }
@@ -215,14 +222,14 @@ export function Panel({ lang }: { lang: Lang }) {
           </div>
         </main>
 
-        <aside className="sheet" ref={sheet} aria-label={t.sheet}>
+        <aside className="sheet" id="lista" tabIndex={-1} ref={sheet} aria-label={t.sheet}>
           <div className="grab" ref={handle}>
             <button className="handle" aria-label={snap === "peek" ? t.expand : t.collapse} aria-expanded={snap !== "peek"} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSnap(snap === "peek" ? "half" : "peek"); } }}><i /></button>
             <Toolbar />
             <Summary />
           </div>
-          <Timeline />
-          <Board />
+          {/* Lists nobody can see are not worth rendering four times per second. */}
+          {narrow && snap === "peek" && !held ? null : <><Timeline /><Board /></>}
         </aside>
 
         <div className="ghost-chip" ref={ghost} hidden={!drag} aria-hidden="true">

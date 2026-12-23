@@ -269,6 +269,7 @@ export class Stage {
     this.frame = requestAnimationFrame(this.tick);
     const dt = this.lastFrame ? t - this.lastFrame : 16;
     this.lastFrame = t;
+    if (!this.scene.riders.length && !this.scene.pins.length) return;
     this.measure(dt);
     this.cameraStep(t, dt);
     // Reduced motion: positions update once per second instead of gliding.

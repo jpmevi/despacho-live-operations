@@ -134,6 +134,14 @@ test("filtering a chart filters the lists", async ({ page }) => {
   expect(Math.abs(Number(active) + Number(delivered) - total)).toBeLessThanOrEqual(1);
 });
 
+test("a phone loads the interactive map on the first touch", async ({ page }) => {
+  test.skip(!phone(page), "On a computer it loads by itself.");
+  await open(page);
+  await page.getByRole("button", { name: "Cerrar una calle" }).click();
+  await expect(page.locator(".host")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator(".sheet")).toBeVisible();
+});
+
 test("works without internet and saves the change afterwards", async ({ page, context }) => {
   await open(page);
   await context.setOffline(true);
@@ -153,6 +161,7 @@ test("shows a still map when WebGL is missing", async ({ page }) => {
     } as typeof real;
   });
   await open(page);
+  if (phone(page)) await page.locator("main.map").click({ position: { x: 100, y: 300 } });
   await expect(page.locator(".notices")).toContainText("WebGL");
   await expect(page.locator(".still img")).toBeVisible();
 });

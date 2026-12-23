@@ -68,6 +68,7 @@ svg { display: block; flex-shrink: 0; }
 s { text-decoration-thickness: 1.5px; }
 em { font-style: normal; }
 small { font-size: 0.8125rem; font-weight: 500; }
+.sheet:focus-visible { outline: none; }
 :focus-visible { outline: 3px solid var(--route); outline-offset: 2px; border-radius: 3px; }
 h2:focus-visible { outline: none; }
 [hidden] { display: none !important; }
@@ -470,7 +471,6 @@ rect.late { fill: var(--late); }
   .app[data-snap="half"] .board { margin-bottom: 0; }
   .scroll { padding-bottom: env(safe-area-inset-bottom, 0px); }
   .app[data-snap="peek"] .shifts { display: none; }
-  .app[data-snap="peek"] .timeline, .app[data-snap="peek"] .board { visibility: hidden; }
   .app[data-detail] .timeline, .app[data-detail]:not([data-snap="peek"]) .toolbar .tool, .app[data-detail]:not([data-snap="peek"]) .shifts { display: none; }
   .toast { bottom: calc(var(--peek) + 10px); width: max-content; }
 }

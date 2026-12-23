@@ -9,7 +9,7 @@ const NARROW = "(max-width: 899px)";
  * finger; on release it settles with the speed it had. Writes transform on the
  * sheet itself, so its children are never restyled while it moves.
  */
-export function useSheet(sheet: RefObject<HTMLElement | null>, handle: RefObject<HTMLElement | null>, snap: Snap, setSnap: (s: Snap) => void, onMove: (visible: number) => void) {
+export function useSheet(sheet: RefObject<HTMLElement | null>, handle: RefObject<HTMLElement | null>, snap: Snap, setSnap: (s: Snap) => void, onMove: (visible: number) => void, onGrab: (held: boolean) => void) {
   useEffect(() => {
     const el = sheet.current;
     const grab = handle.current;
@@ -43,7 +43,7 @@ export function useSheet(sheet: RefObject<HTMLElement | null>, handle: RefObject
     const move = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
       const dy = e.clientY - drag.from;
-      if (Math.abs(dy) > 4) drag.moved = true;
+      if (Math.abs(dy) > 4) { if (!drag.moved) onGrab(true); drag.moved = true; }
       const dt = Math.max(1, e.timeStamp - drag.t);
       drag.v = 0.7 * ((e.clientY - drag.last) / dt) + 0.3 * drag.v;
       drag.t = e.timeStamp;
@@ -65,6 +65,7 @@ export function useSheet(sheet: RefObject<HTMLElement | null>, handle: RefObject
       const ms = calm.matches ? 0 : Math.round(Math.max(220, Math.min(480, Math.abs(all[next] - y) / Math.max(0.6, Math.abs(v)))));
       place(all[next], ms);
       setSnap(next);
+      onGrab(false);
     };
     grab.addEventListener("pointerdown", down);
     grab.addEventListener("pointermove", move);
@@ -78,5 +79,5 @@ export function useSheet(sheet: RefObject<HTMLElement | null>, handle: RefObject
       grab.removeEventListener("pointercancel", up);
       removeEventListener("resize", settle);
     };
-  }, [sheet, handle, snap, setSnap, onMove]);
+  }, [sheet, handle, snap, setSnap, onMove, onGrab]);
 }

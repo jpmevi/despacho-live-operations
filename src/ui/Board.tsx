@@ -104,9 +104,9 @@ export function Board() {
     (tabs.current?.children[next] as HTMLElement | undefined)?.focus();
   };
 
-  if (detail && s.phase === "ready") return <div className="board" id="lista"><Detail key={`${s.selection.courier}-${s.selection.order}`} /></div>;
+  if (detail && s.phase === "ready") return <div className="board"><Detail key={`${s.selection.courier}-${s.selection.order}`} /></div>;
   return (
-    <div className="board" id="lista">
+    <div className="board">
       <div className="tabs" role="tablist" aria-label={t.sheet} ref={tabs} onKeyDown={keys}>
         {TABS.map((k) => <button key={k} role="tab" id={`tab-${k}`} aria-selected={s.tab === k} aria-controls="tabpanel" tabIndex={s.tab === k ? 0 : -1} onClick={() => city.set({ tab: k })}>{t.tabs[k]}</button>)}
       </div>
