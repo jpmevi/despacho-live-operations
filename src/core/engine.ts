@@ -86,7 +86,7 @@ export interface Courier {
 }
 
 export type LogEntry =
-  | { at: number; seq: number; kind: "impact"; cause: CityEvent["type"]; name: string; rerouted: Shift[]; moved: { order: number; from: number; to: number }[] }
+  | { at: number; seq: number; kind: "impact"; cause: CityEvent["type"]; name: string; courier: number; on: boolean; rerouted: Shift[]; moved: { order: number; from: number; to: number }[] }
   | { at: number; seq: number; kind: "moved"; order: number; from: number; to: number; manual: boolean };
 
 /** Arrival time of an order before and after something happened. */
@@ -637,7 +637,7 @@ export class Engine {
       const after = o.noRoute ? INF : o.eta;
       if (Math.abs(after - was) >= 30_000 || (o.courier >= 0 && touched.has(o.courier))) rerouted.push({ courier: o.courier, order: id, before: was, after });
     }
-    st.log.push({ at: st.now, seq: ev.seq, kind: "impact", cause: ev.type, name, rerouted, moved });
+    st.log.push({ at: st.now, seq: ev.seq, kind: "impact", cause: ev.type, name, courier: "courier" in ev ? ev.courier : -1, on: "on" in ev && ev.on, rerouted, moved });
   }
 
   /** Orders still in the shop change hands when someone else is now clearly better. */
@@ -711,7 +711,7 @@ export function load(c: Courier): number {
 
 const dueAt = (c: Courier) => (c.phase === "moving" && c.leg ? c.leg.ends[c.leg.ends.length - 1] ?? c.leg.startedAt : c.until);
 
-const sameEvent = (a: CityEvent, b: CityEvent) => a.at === b.at && a.seq === b.seq && a.type === b.type;
+const sameEvent = (a: CityEvent, b: CityEvent) => JSON.stringify({ ...a, wall: 0 }) === JSON.stringify({ ...b, wall: 0 });
 
 /** Index of the edge being ridden at time t. */
 export function currentEdge(leg: Leg, t: number): number {
