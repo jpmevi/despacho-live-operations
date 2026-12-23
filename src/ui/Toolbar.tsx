@@ -7,7 +7,7 @@ import { Barrier, Rain, Rush, Signal } from "./icons.tsx";
 export function Toolbar() {
   const { city, t } = useUi();
   const s = useCity();
-  const off = s.phase !== "ready" || s.dayOver;
+  const off = s.phase !== "ready" || s.dayOver || s.searching;
   const lost = s.couriers.filter((c) => !c.online);
 
   const closeStreet = () => { if (s.picking) city.set({ picking: false }); else void city.closeBusiest(); };
@@ -20,7 +20,7 @@ export function Toolbar() {
 
   return (
     <div className="toolbar" role="group" aria-label={t.situations}>
-      <button className="sign" disabled={off} onClick={closeStreet}><Barrier />{s.picking ? t.cancel : t.close}</button>
+      <button className="sign" disabled={off} aria-busy={s.searching} onClick={closeStreet}><Barrier />{s.searching ? t.searching : s.picking ? t.cancel : t.close}</button>
       <button className="tool pick" disabled={off} aria-pressed={s.picking} onClick={() => city.set({ picking: !s.picking })}>{t.pickStreet}</button>
       <button className="tool" disabled={off} aria-pressed={s.rain} onClick={() => city.act({ type: "rain", on: !s.rain })}><Rain />{t.rain}</button>
       <button className="tool" disabled={off} aria-pressed={s.rush} onClick={() => city.act({ type: "rush", on: !s.rush })}><Rush />{t.rush}</button>

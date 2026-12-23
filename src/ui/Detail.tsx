@@ -125,7 +125,7 @@ export function Detail() {
       </div>
       <div className="scroll" tabIndex={0} role="region" aria-label={c ? courierName(s.seed, c.id) : o ? orderCode(o.id) : t.order}>
         <h2 ref={title} tabIndex={-1}>{c ? courierName(s.seed, c.id) : o ? `${t.order} ${orderCode(o.id)}` : ""}</h2>
-        {c && state && <p className="who"><b>{unit(c.id)}</b><span className="state"><Shape mark={COURIER_MARK[state]} />{t.phase[state]}</span><span>{c.delivered} {t.delivered}</span></p>}
+        {c && state && <p className="who"><b>{unit(c.id)}</b><span className="state"><Shape mark={COURIER_MARK[state]} />{t.phase[state]}</span><span>{t.delivered(c.delivered)}</span></p>}
         {c && !c.online && <p className="note">{t.offlineNote}</p>}
         {o && <OrderBlock o={o} />}
         {c && !o && (

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readClock, type Clock } from "@/core/clock.ts";
+import { spotAt } from "@/core/path.ts";
 import type { Track as Data, TrackStep } from "@/core/projection.ts";
 import { MINUTE } from "@/core/time.ts";
 import { dict, hhmm, type Lang } from "@/i18n.ts";
@@ -99,7 +100,7 @@ export function Track({ token, lang }: { token: string; lang: Lang }) {
     if (!stage || map !== "ready" || !data || !phase) return;
     const at = now();
     const cur = data.steps.filter((x) => x.at <= at).at(-1);
-    const from = cur?.path ? { lon: cur.path.pts[0], lat: cur.path.pts[1] } : data.shop;
+    const from = cur?.path ? spotAt(cur.path, at, { lon: 0, lat: 0, heading: 0, index: 0 }) : data.shop;
     stage.frameOn([data.door, from, ...(cur?.status === "onboard" ? [] : [data.shop])], 15.8);
   }, [stage, map, data, phase, now]);
 
