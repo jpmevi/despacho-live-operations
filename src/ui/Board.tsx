@@ -55,7 +55,7 @@ function Orders() {
               const state = orderState(o, s);
               return (
                 <OrderRow key={o.id} order={o.id} code={orderCode(o.id)} state={state} text={t.status[state]} time={state === "noRoute" ? "--:--" : hhmm(o.status === "delivered" ? o.deliveredAt : o.eta)}
-                  place={`${s.info!.merchants[o.merchant].name}, ${s.info!.zones[o.zone]}`} unit={o.courier >= 0 ? unit(o.courier) : ""}
+                  place={`${s.info!.zones[o.zone]}, ${s.info!.merchants[o.merchant].name}`} unit={o.courier >= 0 ? unit(o.courier) : ""}
                   late={isLate(o) ? Math.max(0, lateMinutes(o)) : 0} draggable={s.live && (o.status === "assigned" || o.status === "waiting")} chosen={s.selection.order === o.id} />
               );
             })}
