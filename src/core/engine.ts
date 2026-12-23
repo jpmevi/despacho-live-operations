@@ -113,7 +113,7 @@ export interface CityState {
   applied: number;
 }
 
-const INF = Number.MAX_SAFE_INTEGER;
+export const INF = Number.MAX_SAFE_INTEGER;
 /** Arrivals are drawn at this peak rate and thinned by the demand of the hour. */
 const PEAK_GAP_MS = 32_000;
 
@@ -170,6 +170,13 @@ export class Engine {
       this.restore(this.snapshots[i] ?? this.initial());
     }
     this.advance(t);
+  }
+
+  /** Moment of the next thing that will happen. */
+  nextAt(): number {
+    let t = this.state.nextArrival;
+    for (const c of this.state.couriers) t = Math.min(t, dueAt(c));
+    return Math.max(this.state.now + 1, Math.min(t, this.events[this.state.applied]?.at ?? INF));
   }
 
   private restore(s: CityState) {
