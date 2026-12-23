@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { courierState, isLate, lateMinutes, orderState } from "@/client/derive.ts";
+import { courierState, isLate, lateMinutes, orderState, wholeMinutes } from "@/client/derive.ts";
 import type { Order } from "@/core/engine.ts";
 import { MINUTE } from "@/core/time.ts";
 import { clientName, courierName, orderCode, phone, unit } from "@/core/people.ts";
@@ -30,7 +30,7 @@ function Why({ o }: { o: Order }) {
                 <th scope="row">{unit(c.courier)}</th>
                 <td>{Math.max(1, Math.round(c.pickupMs / MINUTE))} {t.min}<small>{km(c.metres)}</small></td>
                 <td>{c.load}</td>
-                <td data-late={c.lateMs > 0 || undefined}>{hhmm(c.etaMs)}{c.lateMs > 0 && <small>+{Math.ceil(c.lateMs / MINUTE)} {t.min}</small>}</td>
+                <td data-late={c.lateMs > 0 || undefined}>{hhmm(c.etaMs)}{c.lateMs > 0 && <small>+{wholeMinutes(c.lateMs)} {t.min}</small>}</td>
               </tr>
             ))}
           </tbody>
@@ -57,7 +57,7 @@ function Reassign({ order }: { order: number }) {
             <li key={c.courier}>
               <button ref={i === 0 ? first : undefined} onClick={() => city.assign(order, c.courier)}>
                 <b>{unit(c.courier)}</b><span>{courierName(s.seed, c.courier)}<small>{t.load(c.load)}</small></span>
-                <span data-late={c.lateMs > 0 || undefined}>{hhmm(c.etaMs)}{c.lateMs > 0 && <small>+{Math.ceil(c.lateMs / MINUTE)} {t.min}</small>}</span>
+                <span data-late={c.lateMs > 0 || undefined}>{hhmm(c.etaMs)}{c.lateMs > 0 && <small>+{wholeMinutes(c.lateMs)} {t.min}</small>}</span>
               </button>
             </li>
           ))}

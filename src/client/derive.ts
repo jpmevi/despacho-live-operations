@@ -6,7 +6,9 @@ import type { Filter, Snapshot } from "./city.ts";
 export const SLOT = 30 * MINUTE;
 
 export const isLate = (o: Order) => (o.status === "delivered" ? o.deliveredAt : o.eta) > o.promisedAt || o.noRoute;
-export const lateMinutes = (o: Order) => Math.ceil(((o.status === "delivered" ? o.deliveredAt : o.eta) - o.promisedAt) / MINUTE);
+/** Whole minutes, so that the figure matches the two times shown next to it. */
+export const wholeMinutes = (ms: number) => (ms > 0 ? Math.max(1, Math.floor(ms / MINUTE)) : 0);
+export const lateMinutes = (o: Order) => wholeMinutes((o.status === "delivered" ? o.deliveredAt : o.eta) - o.promisedAt);
 export const slotOf = (o: Order) => Math.floor((o.deliveredAt - DAY_START) / SLOT);
 
 export function matches(o: Order, f: Filter): boolean {

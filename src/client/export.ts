@@ -110,7 +110,7 @@ export async function buildPdf(s: Snapshot, now: number, t: Dict, lang: Lang): P
   for (const r of reportRows(s, t)) {
     if (y < 46) { page = doc.addPage([W, H]); y = H - 50; header(); }
     const late = (r.late ?? 0) > 0;
-    const row = [r.code, r.shop.slice(0, 27), r.zone.slice(0, 13), r.courier.slice(0, 19), hhmm(r.promised), r.done === null ? r.status.slice(0, 9) : hhmm(r.done), late ? `+${Math.ceil(r.late!)}` : "", r.total.toFixed(2)];
+    const row = [r.code, r.shop.slice(0, 27), r.zone.slice(0, 13), r.courier.slice(0, 19), hhmm(r.promised), r.done === null ? r.status.slice(0, 9) : hhmm(r.done), late ? `+${Math.max(1, Math.floor(r.late!))}` : "", r.total.toFixed(2)];
     row.forEach((v, i) => put(v, M + cols[i][1], y, 8, i === 0 ? bold : font, late && (i === 5 || i === 6) ? red : ink));
     y -= 12.5;
   }

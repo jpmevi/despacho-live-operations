@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { wholeMinutes } from "@/client/derive.ts";
 import { readClock, type Clock } from "@/core/clock.ts";
 import { spotAt } from "@/core/path.ts";
 import type { Track as Data, TrackStep } from "@/core/projection.ts";
@@ -104,7 +105,7 @@ export function Track({ token, lang }: { token: string; lang: Lang }) {
     stage.frameOn([data.door, from, ...(cur?.status === "onboard" ? [] : [data.shop])], 15.8);
   }, [stage, map, data, phase, now]);
 
-  const late = data && step ? Math.ceil((step.eta - data.promisedAt) / MINUTE) : 0;
+  const late = data && step ? wholeMinutes(step.eta - data.promisedAt) : 0;
   const done = step?.status === "delivered";
   const who = step?.courier?.name ?? "";
   const line = !step ? t.loadingCity
