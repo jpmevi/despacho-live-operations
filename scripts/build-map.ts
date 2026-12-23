@@ -209,7 +209,7 @@ export function buildMap(data: Overpass, bbox: [number, number, number, number])
     name: segs.map((s) => nameOf(s.name)), oneway: segs.map((s) => (s.oneway ? 1 : 0)),
     shapeCount, shape, names, banned, zone, zones: usedZones.map((z) => zones[z]), merchants, homes,
   };
-  return { graph, base: baseLayer(data, ways, bbox, seeds) };
+  return { graph, base: baseLayer(data, ways, bbox, areas.length ? zoneLabels(areas, inside) : seeds.map((p) => ({ name: p.tags!.name, lat: p.lat, lon: p.lon }))) };
 }
 
 function largestComponent(segs: { a: number; b: number; oneway: boolean }[]): Set<number> {
@@ -265,9 +265,29 @@ function ringOf(r: Relation): Pt[] | null {
 function zoneAreas(data: Overpass) {
   const out: { name: string; ring: Pt[] }[] = [];
   for (const e of data.elements) {
-    if (e.type !== "relation" || e.tags?.boundary !== "administrative" || !/^zona\s*\d+/i.test(e.tags.name ?? "")) continue;
+    if (e.type !== "relation" || e.tags?.boundary !== "administrative" || !/^zona\s*\d+$/i.test(e.tags.name ?? "")) continue;
     const ring = ringOf(e);
     if (ring) out.push({ name: e.tags.name, ring });
+  }
+  return out;
+}
+
+/** One label per zone, at the visible point that lies deepest inside it. */
+function zoneLabels(areas: { name: string; ring: Pt[] }[], inside: (p: Pt) => boolean) {
+  const out: ({ name: string } & Pt)[] = [];
+  for (const { name, ring } of areas) {
+    const lat = ring.map((p) => p.lat);
+    const lon = ring.map((p) => p.lon);
+    const [s, n, w, e] = [Math.min(...lat), Math.max(...lat), Math.min(...lon), Math.max(...lon)];
+    let best: Pt | null = null;
+    let depth = 120;
+    for (let i = 1; i < 40; i++) for (let j = 1; j < 40; j++) {
+      const p = { lat: s + ((n - s) * i) / 40, lon: w + ((e - w) * j) / 40 };
+      if (!inside(p) || !contains(ring, p)) continue;
+      const d = Math.min(...ring.map((q) => metres(p, q)));
+      if (d > depth) { depth = d; best = p; }
+    }
+    if (best) out.push({ name, ...best });
   }
   return out;
 }
@@ -289,7 +309,7 @@ const areaKind = (t: Record<string, string>): string | null => {
   return null;
 };
 
-function baseLayer(data: Overpass, ways: Way[], bbox: [number, number, number, number], places: Node[]) {
+function baseLayer(data: Overpass, ways: Way[], bbox: [number, number, number, number], labels: ({ name: string } & Pt)[]) {
   type Feature = { type: "Feature"; properties: Record<string, string | number>; geometry: { type: string; coordinates: unknown } };
   const features: Feature[] = [];
   const line = (pts: Pt[], tol: number) => simplify(pts, tol).map((p) => [round(p.lon), round(p.lat)]);
@@ -326,7 +346,7 @@ function baseLayer(data: Overpass, ways: Way[], bbox: [number, number, number, n
     if (!lines.length) continue;
     features.push({ type: "Feature", properties: name ? { k: "road", c: cls, name } : { k: "road", c: cls }, geometry: { type: "MultiLineString", coordinates: lines } });
   }
-  for (const p of places) if (near(p)) features.push({ type: "Feature", properties: { k: "zone", name: p.tags!.name }, geometry: { type: "Point", coordinates: [round(p.lon), round(p.lat)] } });
+  for (const p of labels) if (near(p)) features.push({ type: "Feature", properties: { k: "zone", name: p.name }, geometry: { type: "Point", coordinates: [round(p.lon), round(p.lat)] } });
   return { type: "FeatureCollection", features };
 }
 
