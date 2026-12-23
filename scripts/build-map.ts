@@ -35,6 +35,9 @@ const KINDS: [string, string[]][] = [
   ["panaderia", ["Panadería San Judas", "Pan de Yemas", "Champurradas Lola"]],
 ];
 
+/** Area covered by the couriers: west, south, east, north. */
+export const SERVICE_AREA: [number, number, number, number] = [-90.555, 14.578, -90.475, 14.643];
+
 const usable = (t: Record<string, string>) =>
   t.highway in CLASS && t.area !== "yes" && t.access !== "private" && t.access !== "no" &&
   t.motor_vehicle !== "no" && t.motor_vehicle !== "private" && t.construction === undefined;
@@ -345,7 +348,7 @@ function join2(parts: Pt[][]): Pt[][] {
 if (process.argv[1]?.endsWith("build-map.ts")) {
   const input = process.argv[2] ?? "data/raw/guatemala.json";
   const outDir = process.argv[3] ?? "public/map";
-  const { graph, base } = buildMap(JSON.parse(readFileSync(input, "utf8")) as Overpass, [-90.535, 14.58, -90.488, 14.648]);
+  const { graph, base } = buildMap(JSON.parse(readFileSync(input, "utf8")) as Overpass, SERVICE_AREA);
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, "graph.json"), JSON.stringify(graph));
   writeFileSync(join(outDir, "base.json"), JSON.stringify(base));

@@ -17,7 +17,11 @@
     "test:e2e": "playwright test",
     "map:build": "node --experimental-strip-types scripts/build-map.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "prepare:worker": "node --experimental-strip-types scripts/copy-worker.ts",
+    "db:deploy": "node --experimental-strip-types scripts/migrate.ts",
+    "predev": "npm run prepare:worker",
+    "prebuild": "npm run prepare:worker"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
