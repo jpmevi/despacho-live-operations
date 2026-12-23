@@ -15,7 +15,7 @@ const LIFETIME_MS = 24 * 3_600_000;
 export const MAX_EVENTS = 300;
 const MAX_TRACKS = 60;
 /** The first city of every visitor starts from a day that was checked by hand. */
-export const FIRST_SEED = 4;
+export const FIRST_SEED = 15;
 
 const secure = process.env.NODE_ENV === "production" && process.env.LOCAL_DB !== "memory";
 /** The __Host- prefix ties the cookie to this exact host over HTTPS. */

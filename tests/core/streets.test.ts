@@ -14,7 +14,7 @@ describe("choosing a street to close", () => {
       const e = new Engine(g, seed);
       e.seek(ENTRY_TIME);
       const before = structuredClone(e.state);
-      const street = busiestStreet(e, [])!;
+      const street = busiestStreet(e)!;
       expect(e.state).toEqual(before);
       e.setEvents([{ type: "close", segments: street.segments, name: street.name, seq: 1, at: ENTRY_TIME, wall: 0 }]);
       e.seek(ENTRY_TIME);

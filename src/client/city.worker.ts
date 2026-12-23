@@ -11,7 +11,6 @@ const post = (m: FromWorker) => self.postMessage(m);
 
 let graph: Promise<Graph> | null = null;
 let engine: Engine | null = null;
-let events: CityEvent[] = [];
 let clock: Clock = { wall: 0, at: 0, rate: 10 };
 let startedAt = 0;
 let offset = 0;
@@ -90,8 +89,7 @@ function tick() {
   timer = setTimeout(tick, Math.max(110, Math.min(2_000, (e.nextAt() - t) / rate)));
 }
 
-function setEvents(next: CityEvent[]) {
-  events = next;
+function setEvents(events: CityEvent[]) {
   clock = clockFrom(startedAt, events);
   engine?.setEvents(events);
 }
@@ -115,7 +113,7 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       case "events": setEvents(data.events); sentLog = 0; reset = reset || e.state.orders.length < sentOrders.length; e.seek(now()); send(e); return tick();
       case "past": past = { at: data.at, since: Date.now(), rate: data.rate }; reset = true; return tick();
       case "live": past = null; reset = true; return tick();
-      case "suggest": e.seek(now()); return post({ type: "street", id: data.id, street: busiestStreet(e, events) });
+      case "suggest": e.seek(now()); return post({ type: "street", id: data.id, street: busiestStreet(e) });
       case "street": return post({ type: "street", id: data.id, street: streetAt(e, data.at.lon, data.at.lat) });
       case "preview": e.seek(now()); return post({ type: "preview", id: data.id, candidates: e.preview(data.order) });
     }

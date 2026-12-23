@@ -1,4 +1,4 @@
-import type { CityEvent } from "./events.ts";
+import type { Action, CityEvent } from "./events.ts";
 import { edgeTo, lowerBound, segmentMs, type Conditions, type Graph } from "./graph.ts";
 import { between, hash, pick } from "./random.ts";
 import { Router } from "./route.ts";
@@ -177,6 +177,16 @@ export class Engine {
     let t = this.state.nextArrival;
     for (const c of this.state.couriers) t = Math.min(t, dueAt(c));
     return Math.max(this.state.now + 1, Math.min(t, this.events[this.state.applied]?.at ?? INF));
+  }
+
+  /** What an action would cause right now. The city stays as it was. */
+  rehearse(action: Action): LogEntry | undefined {
+    const kept = this.copy(this.state);
+    this.apply({ ...action, seq: 0, at: this.state.now, wall: 0 });
+    const entry = this.state.log.at(-1);
+    this.state = kept;
+    this.refreshConditions();
+    return entry;
   }
 
   private restore(s: CityState) {

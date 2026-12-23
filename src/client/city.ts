@@ -44,6 +44,8 @@ export interface Snapshot {
   tab: "orders" | "couriers" | "day";
   list: OrderFilter;
   picking: boolean;
+  /** Rehearsing closures to find the one that matters most. */
+  searching: boolean;
   /** Log entry whose consequences are on show. */
   impact: LogEntry | null;
   toast: Toast | null;
@@ -54,11 +56,11 @@ export interface Snapshot {
 const EMPTY: Snapshot = {
   phase: "loading", info: null, seed: 0, live: true, rate: 10, couriers: [], orders: [], doors: [], closures: [], rain: false, rush: false, log: [],
   dayOver: false, net: "ok", selection: { courier: null, order: null }, following: false, filter: { zone: null, slot: null, late: null },
-  tab: "orders", list: "active", picking: false, impact: null, toast: null, share: null, reassign: null,
+  tab: "orders", list: "active", picking: false, searching: false, impact: null, toast: null, share: null, reassign: null,
 };
 
 /** Seed used while the server cannot be reached. */
-const LOCAL_SEED = 4;
+const LOCAL_SEED = 15;
 const PENDING = 1_000_000;
 
 interface CityReply { seed: number; startedAt: number; expiresAt: number; now: number; events: CityEvent[] }
@@ -245,7 +247,10 @@ export class City {
 
   async closeBusiest(): Promise<Street | null> {
     if (this.pastView) this.goLive();
+    const slow = setTimeout(() => this.set({ searching: true }), 180);
     const street = await this.suggestStreet();
+    clearTimeout(slow);
+    this.set({ searching: false });
     if (street) this.close(street);
     return street;
   }

@@ -1,5 +1,4 @@
 import { currentEdge, type Engine } from "@/core/engine.ts";
-import type { CityEvent } from "@/core/events.ts";
 import { edgeShape, type Graph } from "@/core/graph.ts";
 import type { Street } from "./protocol.ts";
 
@@ -55,7 +54,7 @@ function describe(e: Engine, segments: number[]): Street {
  * from the routes in progress; each one is really closed on a rehearsal of the
  * same city, its consequences are counted, and everything is taken back.
  */
-export function busiestStreet(e: Engine, events: readonly CityEvent[]): Street | null {
+export function busiestStreet(e: Engine): Street | null {
   const { g, state } = e;
   const now = state.now;
   const shut = new Set(state.closures.flatMap((c) => c.segments));
@@ -73,25 +72,21 @@ export function busiestStreet(e: Engine, events: readonly CityEvent[]): Street |
     const segments = stretch(g, s).filter((x) => !shut.has(x));
     segments.forEach((x) => tried.add(x));
     options.push(describe(e, segments));
-    if (options.length === 14) break;
+    if (options.length === 18) break;
   }
   let best: Street | null = null;
   let most = -1;
   for (const street of options) {
-    e.setEvents([...events, { type: "close", segments: street.segments, name: street.name, seq: Number.MAX_SAFE_INTEGER, at: now, wall: 0 }]);
-    e.seek(now);
-    const entry = e.state.log.at(-1);
+    const entry = e.rehearse({ type: "close", segments: street.segments, name: street.name });
     if (entry?.kind !== "impact") continue;
     let score = entry.moved.length * 4;
     for (const r of entry.rerouted) {
       const minutes = (r.after - r.before) / 60_000;
       // A door without access is a dead end for a demonstration, not a detour.
-      score += minutes > 600 ? -8 : minutes >= 1 ? 3 + Math.min(4, minutes) : 1;
+      score += minutes > 600 ? -8 : minutes >= 1 ? 3 + Math.min(5, minutes) : 1;
     }
     if (score > most) { most = score; best = street; }
   }
-  e.setEvents(events);
-  e.seek(now);
   return best;
 }
 
