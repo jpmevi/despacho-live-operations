@@ -90,6 +90,8 @@ export class Stage {
   private touched = false;
   private readonly reduced: MediaQueryList;
   private steady = 0;
+  /** Signs already placed in this frame, so that none covers another. */
+  private signs: { x: number; y: number; w: number }[] = [];
 
   onPick: (hit: { rider: number | null; at: Point }) => void = () => {};
   onFree: () => void = () => {};
@@ -315,6 +317,7 @@ export class Stage {
     this.lastDraw = t;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
+    this.signs = [];
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
 
@@ -390,6 +393,11 @@ export class Stage {
     ctx.globalAlpha = 1;
 
     for (const c of scene.closures) this.barrier(c, X, Y);
+    for (const c of scene.closures) {
+      const line = c.lines[0];
+      const [lon, lat] = line[line.length >> 1];
+      if (c.name) this.plate(c.name, X(lon), Y(lat) - 14, CAUTION, INK);
+    }
     for (const p of scene.pins) this.pin(p, X(p.lon), Y(p.lat));
 
     const age = t - this.flagsAt;
@@ -427,7 +435,7 @@ export class Stage {
 
   private barrier(c: Closure, X: (v: number) => number, Y: (v: number) => number) {
     const { ctx } = this;
-    const w = Math.max(5, Math.min(14, 5 + (this.zoom - 13) * 2.5));
+    const w = Math.max(7, Math.min(15, 7 + (this.zoom - 13) * 2.5));
     for (const [color, width, dash] of [[INK, w + 3, null], [CAUTION, w, [w, w]]] as const) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
@@ -441,9 +449,6 @@ export class Stage {
     }
     ctx.setLineDash([]);
     ctx.lineCap = "round";
-    const line = c.lines[0];
-    const [lon, lat] = line[line.length >> 1];
-    if (c.name) this.plate(c.name, X(lon), Y(lat) - w - 4, CAUTION, INK);
   }
 
   /** A small sign standing on a point. */
@@ -455,7 +460,13 @@ export class Stage {
     ctx.textBaseline = "alphabetic";
     const w = Math.ceil(ctx.measureText(text).width) + 14;
     const left = Math.round(Math.max(4, Math.min(this.w - w - 4, x - w / 2)));
-    const top = Math.round(Math.max(4, y - 20));
+    let top = Math.round(Math.max(4, y - 20));
+    for (let i = 0; i < 6; i++) {
+      const hit = this.signs.find((s) => left < s.x + s.w + 3 && left + w + 3 > s.x && Math.abs(top - s.y) < 24);
+      if (!hit) break;
+      top = hit.y - 25;
+    }
+    this.signs.push({ x: left, y: top, w });
     ctx.fillStyle = INK;
     ctx.beginPath();
     ctx.roundRect(left - 1.5, top - 1.5, w + 3, 23, 4.5);
