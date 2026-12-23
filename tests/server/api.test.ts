@@ -8,10 +8,10 @@ vi.mock("next/headers", () => ({
   }),
 }));
 vi.mock("@/server/graph.ts", async () => {
-  const [{ loadGraph }, { buildMap }, { gridCity }] = await Promise.all([
+  const [{ loadGraph }, { buildMap, SERVICE_AREA }, { gridCity }] = await Promise.all([
     import("@/core/graph.ts"), import("../../scripts/build-map.ts"), import("../fixtures/grid.ts"),
   ]);
-  const graph = loadGraph(buildMap(gridCity(), [-90.535, 14.58, -90.488, 14.648]).graph);
+  const graph = loadGraph(buildMap(gridCity(), SERVICE_AREA).graph);
   return { getGraph: async () => graph };
 });
 
